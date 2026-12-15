@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101010"><title>Skala Delivery | Skala Hotel</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0b0c;--panel:#171719;--line:#2a2a2d;--red:#c62828;--muted:#a6a6aa;--white:#f7f7f7}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#202024 0,#0b0b0c 55%);font:15px system-ui,Arial;color:var(--white);min-height:100vh}
+header{padding:22px 5vw;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:15px}
+.brand{font-size:20px;font-weight:850;letter-spacing:2px}.brand span{color:#e33}
+small,.muted{color:var(--muted)}main{max-width:1000px;margin:32px auto;padding:0 18px}.hero{margin-bottom:24px}.eyebrow{color:#ef6262;text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:800}
+h1{font-size:clamp(27px,5vw,40px);margin:7px 0}.sub{color:var(--muted);margin:0}
+.pill{border:1px solid #533;border-radius:30px;padding:8px 12px;color:#ffaaaa;font-size:12px}
+.tabs{display:flex;gap:8px;margin:22px 0}.tabs button,.btn{border:1px solid var(--line);background:#202023;color:white;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer}.tabs button.active,.btn.primary{background:var(--red);border-color:var(--red)}
+.layout{display:grid;grid-template-columns:1.3fr .7fr;gap:18px}.panel{background:linear-gradient(145deg,#1b1b1e,#131315);border:1px solid var(--line);border-radius:16px;padding:20px}
+h2{font-size:18px;margin:0 0 16px}.item{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);gap:12px}.item:last-child{border:0}.item strong{display:block}.price{color:#f08a8a;margin-top:4px}.qty{display:flex;align-items:center;gap:10px}.qty button{width:30px;height:30px;border-radius:8px;border:1px solid #444;background:#252529;color:white;font-size:18px;cursor:pointer}
+input,textarea{width:100%;padding:12px;background:#101012;border:1px solid #39393d;border-radius:9px;color:white;margin:7px 0 14px;font:inherit}label{font-size:13px;color:#ccc}.total{font-size:22px;font-weight:800;display:flex;justify-content:space-between;margin:15px 0}.btn{width:100%;margin-top:8px}.notice{background:#241819;border:1px solid #613033;color:#ffc5c5;padding:12px;border-radius:10px;font-size:12px;margin-top:18px}
+.order{padding:14px;border:1px solid var(--line);border-radius:10px;margin:10px 0}.order b{color:#ff9999}.hidden{display:none}
+@media(max-width:700px){header{padding:17px}.layout{grid-template-columns:1fr}main{margin:22px auto}.panel{padding:16px}}
+</style></head>
+<body>
+<header><div class="brand">SKALA <span>DELIVERY</span><div><small>SKALA HOTEL</small></div></div><div class="pill" id="roomTag">APARTAMENTO --</div></header>
+<main><section class="hero"><div class="eyebrow">Conforto no seu apartamento</div><h1>Peça sem sair do quarto.</h1><p class="sub">Escolha seus itens e envie seu pedido à recepção.</p></section>
+<nav class="tabs"><button id="guestTab" class="active">Fazer pedido</button><button id="deskTab">Recepção</button></nav>
+<section id="guestView"><div class="layout"><div class="panel"><h2>Cardápio</h2><div id="menu"></div></div><aside class="panel"><h2>Seu pedido</h2><label for="guest">Seu nome</label><input id="guest" placeholder="Informe seu nome"><label for="notes">Observações</label><textarea id="notes" rows="2" placeholder="Ex.: sem gelo..."></textarea><div id="cart"></div><div class="total"><span>Total</span><span id="total">R$ 0,00</span></div><button class="btn primary" id="send">Enviar pedido</button><div class="notice">Modo demonstração: os pedidos ficam salvos somente neste navegador. A sincronização pela internet será ativada na próxima etapa.</div></aside></div></section>
+<section id="deskView" class="hidden"><div class="panel"><h2>Painel da recepção</h2><p class="muted">Pedidos de demonstração registrados neste navegador.</p><div id="orders"></div></div></section>
+</main>
+<script>
+const room=new URLSearchParams(location.search).get('ap')||new URLSearchParams(location.search).get('quarto')||'02';
+document.getElementById('roomTag').textContent='APARTAMENTO '+String(room).padStart(2,'0');
+const products=[['Água mineral',4],['Refrigerante lata',6],['Suco',7],['Hambúrguer',22],['Batata frita',15],['Sanduíche',18]];
+let cart={};const money=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function render(){document.getElementById('menu').innerHTML=products.map(([n,p],i)=>'<div class="item"><div><strong>'+n+'</strong><div class="price">'+money(p)+'</div></div><div class="qty"><button onclick="change('+i+',-1)">−</button><b>'+(cart[i]||0)+'</b><button onclick="change('+i+',1)">+</button></div></div>').join('');let entries=Object.entries(cart).filter(([i,q])=>q>0);let sum=entries.reduce((s,[i,q])=>s+products[i][1]*q,0);document.getElementById('cart').innerHTML=entries.length?entries.map(([i,q])=>'<div class="muted">'+products[i][0]+' × '+q+'</div>').join(''):'<p class="muted">Nenhum item selecionado.</p>';document.getElementById('total').textContent=money(sum)}
+window.change=(i,d)=>{cart[i]=Math.max(0,(cart[i]||0)+d);render()};
+function orders(){return JSON.parse(localStorage.getItem('skala-demo-orders')||'[]')}
+function showOrders(){let list=orders();document.getElementById('orders').innerHTML=list.length?list.map(o=>'<div class="order"><b>AP '+o.room+' · '+o.name+'</b><p>'+o.items+'</p><p class="muted">'+o.time+' · '+o.status+'</p></div>').join(''):'<p class="muted">Nenhum pedido recebido neste navegador.</p>'}
+document.getElementById('send').onclick=()=>{let name=document.getElementById('guest').value.trim(),items=Object.entries(cart).filter(([i,q])=>q>0);if(!name)return alert('Informe seu nome.');if(!items.length)return alert('Escolha pelo menos um item.');let desc=items.map(([i,q])=>products[i][0]+' × '+q).join(', ');let list=orders();list.unshift({room,name,items:desc,time:new Date().toLocaleString('pt-BR'),status:'Novo'});localStorage.setItem('skala-demo-orders',JSON.stringify(list));alert('Pedido de demonstração registrado!');cart={};render();showOrders()};
+document.getElementById('guestTab').onclick=()=>{guestView.classList.remove('hidden');deskView.classList.add('hidden');guestTab.classList.add('active');deskTab.classList.remove('active')};
+document.getElementById('deskTab').onclick=()=>{guestView.classList.add('hidden');deskView.classList.remove('hidden');deskTab.classList.add('active');guestTab.classList.remove('active');showOrders()};
+render();
+</script></body></html>
